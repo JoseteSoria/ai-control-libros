@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Libros" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <title>Libros</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f2f2f7;
+      --surface: #ffffff;
+      --surface-translucent: rgba(242, 242, 247, 0.82);
+      --tab-bg: rgba(255, 255, 255, 0.86);
+      --text: #000000;
+      --muted: #6e6e73;
+      --tertiary: #aeaeb2;
+      --accent: #007aff;
+      --accent-soft: rgba(0, 122, 255, 0.12);
+      --gold: #ff9f0a;
+      --green: #34c759;
+      --red: #ff3b30;
+      --sep: rgba(60, 60, 67, 0.14);
+      --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.03);
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --surface: #1c1c1e;
+        --surface-translucent: rgba(0, 0, 0, 0.78);
+        --tab-bg: rgba(28, 28, 30, 0.86);
+        --text: #ffffff;
+        --muted: #8e8e93;
+        --tertiary: #48484a;
+        --accent: #0a84ff;
+        --accent-soft: rgba(10, 132, 255, 0.18);
+        --gold: #ffd60a;
+        --green: #30d158;
+        --red: #ff453a;
+        --sep: rgba(84, 84, 88, 0.45);
+        --card-shadow: none;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Sticky Apple-style Header */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface-translucent);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 0.5px solid var(--sep);
+      padding: max(12px, env(safe-area-inset-top)) 16px 10px;
+    }
+
+    .top-inner {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--tertiary);
+      display: inline-block;
+    }
+    .sync-dot.ok { background: var(--green); }
+    .sync-dot.syncing { background: var(--gold); animation: pulse 1s infinite; }
+    .sync-dot.err { background: var(--red); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      color: var(--accent);
+      border: 0.5px solid var(--sep);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .year-pills {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-top: 10px;
+      scrollbar-width: none;
+    }
+    .year-pills::-webkit-scrollbar { display: none; }
+
+    .pill {
+      flex: 0 0 auto;
+      background: var(--surface);
+      color: var(--muted);
+      border: 0.5px solid var(--sep);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill.active {
+      background: var(--text);
+      color: var(--bg);
+      border-color: var(--text);
+    }
+
+    main {
+      padding: 14px 16px calc(92px + env(safe-area-inset-bottom));
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Search */
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    input[type="text"], input[type="number"], input[type="url"], select, textarea {
+      width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 0.5px solid var(--sep);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 13px 10px;
+      text-align: center;
+      box-shadow: var(--card-shadow);
+    }
+    .kpi-val {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .kpi-lbl {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    .highlight-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--card-shadow);
+      cursor: pointer;
+    }
+    .highlight-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+      margin-bottom: 2px;
+    }
+    .highlight-title {
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+    .highlight-score {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--gold);
+      background: rgba(255, 159, 10, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Book List (Apple Grouped Style) */
+    .book-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .book-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px 15px;
+      box-shadow: var(--card-shadow);
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+    .book-card:active { transform: scale(0.985); }
+
+    .book-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .book-title {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 0 0 2px;
+      line-height: 1.25;
+    }
+    .book-author {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .score-pill {
+      font-size: 0.86rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .score-high { background: rgba(52, 199, 89, 0.14); color: var(--green); }
+    .score-mid  { background: var(--accent-soft); color: var(--accent); }
+    .score-low  { background: rgba(255, 59, 48, 0.14); color: var(--red); }
+
+    .book-comment {
+      margin-top: 8px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .book-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 9px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      font-size: 0.71rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg);
+      color: var(--muted);
+    }
+    .tag.pending {
+      background: rgba(255, 159, 10, 0.14);
+      color: var(--gold);
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 16px;
+      background: var(--surface);
+      border-radius: var(--radius);
+    }
+
+    /* Grouped Panel */
+    .panel {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 15px;
+      margin-bottom: 14px;
+      box-shadow: var(--card-shadow);
+    }
+    .panel h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .panel p {
+      margin: 0 0 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .author-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 0.5px solid var(--sep);
+      font-size: 0.9rem;
+    }
+    .author-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .author-count {
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+    }
+
+    /* Buttons */
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: var(--bg);
+      color: var(--text);
+    }
+    .btn-danger {
+      background: rgba(255, 59, 48, 0.14);
+      color: var(--red);
+    }
+    .btn-sm { padding: 8px 13px; font-size: 0.83rem; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* FAB */
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-size: 1.65rem;
+      font-weight: 500;
+      box-shadow: 0 6px 20px rgba(0, 122, 255, 0.35);
+      cursor: pointer;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Apple Tab Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(58px + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: var(--tab-bg);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-top: 0.5px solid var(--sep);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 50;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 1.25rem; line-height: 1; }
+    .nav-btn.active { color: var(--accent); font-weight: 600; }
+
+    /* Sheet Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg);
+      border-radius: 22px 22px 0 0;
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 12px 16px calc(26px + env(safe-area-inset-bottom));
+    }
+    .sheet-handle {
+      width: 38px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--tertiary);
+      margin: 0 auto 12px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .field { margin-bottom: 10px; }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      padding-left: 2px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: var(--bg);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      z-index: 200;
+      display: none;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <div class="top-inner">
+      <div class="top-row">
+        <h1 class="app-title">Libros <span id="syncDot" class="sync-dot" title="Sincronización"></span></h1>
+        <button class="icon-btn" onclick="syncFromCloud()">↻ Sync</button>
+      </div>
+      <div id="yearPills" class="year-pills"></div>
+    </div>
+  </header>
+
+  <main>
+    <!-- VISTA 1: LIBROS -->
+    <section id="view-books" class="view active">
+      <div class="summary-grid">
+        <div class="kpi">
+          <div class="kpi-val" id="kpiCount">0</div>
+          <div class="kpi-lbl">Libros</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val" id="kpiAvg">-</div>
+          <div class="kpi-lbl">Nota media</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val" id="kpiMax">-</div>
+          <div class="kpi-lbl">Nota máx.</div>
+        </div>
+      </div>
+
+      <div id="bestBookCard"></div>
+
+      <div class="search-row">
+        <input type="text" id="searchInput" placeholder="Buscar título, autor o reseña..." oninput="renderBooks()" />
+        <select id="sortSelect" onchange="renderBooks()" style="max-width: 145px;">
+          <option value="recent">Más recientes</option>
+          <option value="score_desc">Mejor nota</option>
+          <option value="score_asc">Peor nota</option>
+          <option value="title">A–Z</option>
+        </select>
+      </div>
+
+      <div id="bookList" class="book-list"></div>
+    </section>
+
+    <!-- VISTA 2: ESTADÍSTICAS -->
+    <section id="view-stats" class="view">
+      <div class="panel">
+        <h3>Libros leídos por año</h3>
+        <canvas id="chartYears" height="190"></canvas>
+      </div>
+      <div class="panel">
+        <h3>Nota media por año</h3>
+        <canvas id="chartAvg" height="185"></canvas>
+      </div>
+      <div class="panel">
+        <h3>Distribución de puntuaciones</h3>
+        <canvas id="chartDist" height="180"></canvas>
+      </div>
+      <div class="panel">
+        <h3>Autores más leídos</h3>
+        <div id="topAuthors"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 3: AJUSTES -->
+    <section id="view-settings" class="view">
+      <div class="panel">
+        <h3>Sincronización con Google Sheets</h3>
+        <p>Pega la URL <code>/exec</code> de tu Google Apps Script. Se guarda solo en este dispositivo (nunca en el código público).</p>
+        <div class="field">
+          <input type="url" id="sheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="row-actions">
+          <button class="btn btn-sm" onclick="saveSheetUrl()">Guardar URL</button>
+          <button class="btn btn-secondary btn-sm" onclick="syncFromCloud()">Descargar</button>
+          <button class="btn btn-secondary btn-sm" onclick="pushAllToCloud()">Subir todo</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Datos y copias de seguridad</h3>
+        <p>Importa un CSV de Notion/Excel o exporta tus libros y reseñas en cualquier momento.</p>
+        <div class="row-actions" style="margin-bottom: 10px;">
+          <button class="btn btn-secondary btn-sm" onclick="exportCSV()">Exportar CSV</button>
+          <button class="btn btn-secondary btn-sm" onclick="restoreSeedData()">Restaurar 42 libros iniciales</button>
+        </div>
+        <label class="field" style="display:block; margin-bottom:0;">
+          <span style="display:block; font-size:0.78rem; color:var(--muted); margin-bottom:4px;">Importar CSV</span>
+          <input type="file" accept=".csv,text/csv" onchange="importCSV(event)" />
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <button class="fab" onclick="openModal()" aria-label="Añadir libro">+</button>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchView('books', this)">
+      <span class="ico">📚</span><span>Libros</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('stats', this)">
+      <span class="ico">📊</span><span>Estadísticas</span>
+    </button>
+    <button class="nav-btn" onclick="switchView('settings', this)">
+      <span class="ico">⚙️</span><span>Ajustes</span>
+    </button>
+  </nav>
+
+  <!-- MODAL HOJA -->
+  <div id="bookModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="sheet-handle"></div>
+      <div class="modal-header">
+        <h2 id="modalTitle" style="margin:0; font-size:1.15rem;">Nuevo libro</h2>
+        <button class="btn btn-secondary btn-sm" onclick="closeModal()">Cerrar</button>
+      </div>
+      <form id="bookForm" onsubmit="saveBook(event)">
+        <input type="hidden" id="bookId" />
+        <div class="field">
+          <label>Título *</label>
+          <input type="text" id="fTitulo" required />
+        </div>
+        <div class="field">
+          <label>Autor</label>
+          <input type="text" id="fAutor" />
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Año</label>
+            <input type="number" id="fAnio" min="1990" max="2100" required />
+          </div>
+          <div class="field">
+            <label>Puntos (0–10)</label>
+            <input type="number" id="fPuntos" min="0" max="10" step="0.5" placeholder="Ej: 7.5" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Estado</label>
+          <select id="fLeido">
+            <option value="true">Leído</option>
+            <option value="false">Pendiente / Leyendo</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Comentarios / Reseña</label>
+          <textarea id="fComentarios" rows="4" placeholder="Qué te ha parecido..."></textarea>
+        </div>
+        <div class="row-actions" style="justify-content: space-between; margin-top: 12px;">
+          <button type="button" id="btnDelete" class="btn btn-danger" style="display:none;" onclick="deleteCurrentBook()">Eliminar</button>
+          <button type="submit" class="btn" style="margin-left:auto;">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const DEFAULT_SHEET_URL = "";
+    const STORAGE_KEY = "libros_app_data_v1";
+    const URL_KEY = "libros_app_sheet_url_v1";
+
+    const SEED_BOOKS = [{"id": "seed_01", "titulo": "Sobre héroes y tumbas", "autor": "Ernesto Sabato", "leido": true, "anio": 2026, "puntos": 6.0, "comentarios": "Argentino. Un poco raro. Mezcla historias largas. Cuesta seguirlo.", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_02", "titulo": "Alatriste 1", "autor": "Arturo Perez Reverte", "leido": true, "anio": 2026, "puntos": 7.5, "comentarios": "Bastante amigable, super rápido de leer. Curiosa la ambientación en España de la época.", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_03", "titulo": "En Agosto nos vemos", "autor": "Gabriel García Márquez", "leido": true, "anio": 2026, "puntos": 6.5, "comentarios": "Muy rápido, se lee en un momento. De noche de verano", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_04", "titulo": "Crónicas Eturias", "autor": "Óscar Gende", "leido": true, "anio": 2026, "puntos": 7.0, "comentarios": "Esta interesante las varias tramas, es un buen libro de fantasía pero se quede demasiado a medias", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_05", "titulo": "La Asistenta", "autor": "Freida McFadde", "leido": true, "anio": 2026, "puntos": 7.5, "comentarios": "Típico best-seller. Es entretenido. Historia original.", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_06", "titulo": "Mil cosas", "autor": "Juan Tallón", "leido": true, "anio": 2026, "puntos": 6.0, "comentarios": "Se lee en dos tardes. Curioso, es la vida de cualquiera. Entretenido", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_07", "titulo": "Las intermitencias de la muerte", "autor": "José Saramago", "leido": true, "anio": 2026, "puntos": 6.5, "comentarios": "Estilo Saramago. Buena idea, ritmo lento. Escritura curiosa", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_08", "titulo": "Becker (Inside)", "autor": "Boris Becker", "leido": true, "anio": 2026, "puntos": 7.0, "comentarios": "Interesante entender su paso por la cárcel y sus pensamientos. Simple pero suficiente", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_09", "titulo": "Las personas mas raras del mundo", "autor": "Joseph Henrich", "leido": true, "anio": 2026, "puntos": 3.0, "comentarios": "Se puede escribir el libro en 100 pág, no es 700. Además es lioso en varias partes", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_10", "titulo": "Las legiones malditas", "autor": "Santiago Posteguillo", "leido": true, "anio": 2026, "puntos": 9.0, "comentarios": "Muy entretenido como Africanus, pero quizá algo más repetitivo. Muy bueno", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_11", "titulo": "Hay filosofía en tu nevera", "autor": "Enric Gel", "leido": true, "anio": 2025, "puntos": 7.0, "comentarios": "Buena introducción a la filosofía. Buen tío", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_12", "titulo": "Ensayo sobre la ceguera", "autor": "Jose Saramago", "leido": true, "anio": 2025, "puntos": 7.5, "comentarios": "Interesante, algo superficial. Deja la sensación de que le falta algo.", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_13", "titulo": "Trafalgar", "autor": "Benito Perez Galdos", "leido": true, "anio": 2025, "puntos": 6.5, "comentarios": "Cuenta la batalla de trafalgar contra los ingleses desde el punto de vista de un sirviente", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_14", "titulo": "La verdad sobre el caso Harry Qubert", "autor": "Joel Dicker", "leido": true, "anio": 2025, "puntos": 8.5, "comentarios": "Bastante entretenido. Marca bien los tiempos, mejor que otros de intriga (no cambia tanto de velocidad)", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_15", "titulo": "El Otro Nombre", "autor": "Jon Fosse", "leido": true, "anio": 2025, "puntos": 6.5, "comentarios": "No lleva puntos en el libro. Es filosofico. Seguramente no sea capaz de apreciarlo del todo. Diferente", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_16", "titulo": "Elantris", "autor": "Brandon Sanderson", "leido": true, "anio": 2025, "puntos": 8.0, "comentarios": "Bastante Interesante, un poco lento. Coge velocidad en las ultimas 100 pags", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_17", "titulo": "El problema final", "autor": "Arturo Perez Reverte", "leido": true, "anio": 2025, "puntos": 7.0, "comentarios": "Llevadero, cumple las expectativas. Tipico como 10 negritos", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_18", "titulo": "El jugador", "autor": "Fiodor Dostoyevski", "leido": true, "anio": 2025, "puntos": 5.5, "comentarios": "Corto, ludopatía, sin mas.", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_19", "titulo": "Las 15 primeras vidas de Harry August", "autor": "Catherine Webb", "leido": true, "anio": 2025, "puntos": 7.0, "comentarios": "Idea interesante, da que pensar, falta algo de chicha en la trama", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_20", "titulo": "Africanus", "autor": "Santiago Posteguillo", "leido": true, "anio": 2025, "puntos": 9.5, "comentarios": "Super entretenido, historico. No tiene el 10 por ser tan largo", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_21", "titulo": "La Ola que viene", "autor": "Mustafa Suleyman", "leido": true, "anio": 2024, "puntos": 8.0, "comentarios": "Muy entretenido sobre AI. Da que pensar. Veremos como envejece", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_22", "titulo": "La tregua", "autor": "Mario Benedetti", "leido": true, "anio": 2024, "puntos": 9.0, "comentarios": "Se hace corto, bonito, natural", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_23", "titulo": "Cometas en el cielo", "autor": "Khaled Hosseini", "leido": true, "anio": 2024, "puntos": 9.0, "comentarios": "Emotivo, entretenido, amistad, lealtad", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_24", "titulo": "Novia Gitana", "autor": "Carmen Mola", "leido": true, "anio": 2024, "puntos": 7.5, "comentarios": "Intriga, entretenido, cumple.", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_25", "titulo": "El monje que vendió su ferrrari", "autor": "Robin Sharma", "leido": true, "anio": 2022, "puntos": 7.0, "comentarios": "Reflexivo. Algunas partes están bien para coger motivación", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_26", "titulo": "The Guardians", "autor": "John Grisham", "leido": true, "anio": 2022, "puntos": 7.0, "comentarios": "Otro más. Entretenido", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_27", "titulo": "Pensar Rapido, pensar despacio", "autor": "Daniel Kahneman", "leido": true, "anio": 2022, "puntos": 8.0, "comentarios": "A medias. Estaba interesante pero tuve que dejarlo", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_28", "titulo": "El punto clave", "autor": "Malcolm Gladwell", "leido": true, "anio": 2022, "puntos": 8.5, "comentarios": "Muy interesante el tema, da que pensar", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_29", "titulo": "Loba Negra", "autor": "Juan Gómez Jurado", "leido": true, "anio": 2021, "puntos": 8.0, "comentarios": "Llevadero, cumple las expectativas", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_30", "titulo": "Los Años Extraordinarios", "autor": "Rodrigo Cortés", "leido": true, "anio": 2021, "puntos": 7.0, "comentarios": "Buenisimas descripciones literarias pero la trama no engancha", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_31", "titulo": "Reina Roja", "autor": "Juan Gómez Jurado", "leido": true, "anio": 2021, "puntos": 8.0, "comentarios": "Muuy llevadero. Forma de escribir diferente", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_32", "titulo": "12 reglas para la vida", "autor": "Jordan B Peterson", "leido": true, "anio": 2021, "puntos": 8.5, "comentarios": "Reflexivo, complicado", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_33", "titulo": "Stoner", "autor": "John Edward Williams", "leido": true, "anio": 2021, "puntos": 7.0, "comentarios": "Entretenido", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_34", "titulo": "Padre Rico, Padre Pobre", "autor": "Robert Kiyosaki", "leido": true, "anio": 2020, "puntos": 6.5, "comentarios": "Interesante, no hay que ser esceptico", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_35", "titulo": "El enredo de la bolsa y la vida", "autor": "Eduardo Mendoza", "leido": true, "anio": 2020, "puntos": 6.0, "comentarios": "Pasatiempos", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_36", "titulo": "Hablar con extraños", "autor": "Malcolm Gladwell", "leido": true, "anio": 2020, "puntos": 7.0, "comentarios": "Tiene buenas partes anecdoticas", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_37", "titulo": "Para entender la economia politica", "autor": "Valeriano F García", "leido": true, "anio": 2020, "puntos": 7.0, "comentarios": "Interesante, \"basico\" economico", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_38", "titulo": "The Personal MBA", "autor": "Josh Kaufman", "leido": true, "anio": 2020, "puntos": 8.0, "comentarios": "Interesante, Resume parte del master", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_39", "titulo": "El ultimo caso de Philip Trent", "autor": "E. C. Bentley", "leido": true, "anio": 2020, "puntos": 6.5, "comentarios": "Giro final, algo esperado", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_40", "titulo": "Fuera de Serie (Outliers)", "autor": "Malcolm Gladwell", "leido": true, "anio": 2020, "puntos": 7.5, "comentarios": "Interesante, explicativo", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_41", "titulo": "El estafador", "autor": "John Grisham", "leido": true, "anio": 2019, "puntos": 7.0, "comentarios": "Interesante, tipico del autor", "updatedAt": "2026-12-26T00:00:00.000Z"}, {"id": "seed_42", "titulo": "Sapiens", "autor": "Yuval Noah Harari", "leido": true, "anio": 2019, "puntos": 10.0, "comentarios": "Espectacular", "updatedAt": "2026-12-26T00:00:00.000Z"}];
+
+    let books = [];
+    let selectedYear = "ALL";
+    let charts = {};
+
+    function getSheetUrl() {
+      return localStorage.getItem(URL_KEY) || DEFAULT_SHEET_URL;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2400);
+    }
+
+    function setSyncState(state) {
+      document.getElementById("syncDot").className = "sync-dot" + (state ? " " + state : "");
+    }
+
+    function loadLocal() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try { books = JSON.parse(raw); } catch { books = [...SEED_BOOKS]; }
+      } else {
+        books = [...SEED_BOOKS];
+        saveLocal();
+      }
+      document.getElementById("sheetUrlInput").value = getSheetUrl();
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+    }
+
+    function switchView(name, btn) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById("view-" + name).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (name === "stats") renderStats();
+    }
+
+    function getYears() {
+      const set = new Set(books.map(b => String(b.anio)).filter(Boolean));
+      return Array.from(set).sort((a, b) => Number(b) - Number(a));
+    }
+
+    function renderYearPills() {
+      const years = getYears();
+      let html = `<button class="pill ${selectedYear === "ALL" ? "active" : ""}" onclick="selectYear('ALL')">Todos</button>`;
+      years.forEach(y => {
+        html += `<button class="pill ${selectedYear === y ? "active" : ""}" onclick="selectYear('${y}')">${y}</button>`;
+      });
+      document.getElementById("yearPills").innerHTML = html;
+    }
+
+    function selectYear(y) {
+      selectedYear = y;
+      renderYearPills();
+      renderBooks();
+    }
+
+    function scoreClass(p) {
+      const n = Number(p);
+      if (n >= 8) return "score-high";
+      if (n >= 6) return "score-mid";
+      return "score-low";
+    }
+
+    function fmtScore(p) {
+      const n = Number(p);
+      if (isNaN(n) || p === "" || p === null) return "—";
+      return n.toFixed(1).replace(".0", "").replace(".", ",");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderBooks() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const sortMode = document.getElementById("sortSelect").value;
+
+      const byYear = books.filter(b => selectedYear === "ALL" || String(b.anio) === selectedYear);
+      const scored = byYear.map(b => Number(b.puntos)).filter(n => !isNaN(n) && n > 0);
+      const avg = scored.length ? (scored.reduce((a, b) => a + b, 0) / scored.length).toFixed(2).replace(".", ",") : "—";
+      const max = scored.length ? Math.max(...scored) : null;
+
+      document.getElementById("kpiCount").textContent = byYear.length;
+      document.getElementById("kpiAvg").textContent = avg;
+      document.getElementById("kpiMax").textContent = max !== null ? fmtScore(max) : "—";
+
+      const best = byYear.filter(b => !isNaN(Number(b.puntos)) && Number(b.puntos) > 0)
+        .sort((a, b) => Number(b.puntos) - Number(a.puntos))[0];
+      const bestEl = document.getElementById("bestBookCard");
+      if (best) {
+        bestEl.innerHTML = `
+          <div class="highlight-card" onclick="openModal('${best.id}')">
+            <div>
+              <div class="highlight-tag">Mejor libro ${selectedYear === "ALL" ? "histórico" : "de " + selectedYear}</div>
+              <div class="highlight-title">${escapeHtml(best.titulo)} · <span style="color:var(--muted);font-weight:400;">${escapeHtml(best.autor)}</span></div>
+            </div>
+            <div class="highlight-score">★ ${fmtScore(best.puntos)}</div>
+          </div>`;
+      } else {
+        bestEl.innerHTML = "";
+      }
+
+      let filtered = byYear.filter(b => {
+        if (!q) return true;
+        return `${b.titulo} ${b.autor} ${b.comentarios}`.toLowerCase().includes(q);
+      });
+
+      filtered.sort((a, b) => {
+        if (sortMode === "score_desc") return (Number(b.puntos) || 0) - (Number(a.puntos) || 0);
+        if (sortMode === "score_asc") return (Number(a.puntos) || 0) - (Number(b.puntos) || 0);
+        if (sortMode === "title") return (a.titulo || "").localeCompare(b.titulo || "", "es");
+        return (Number(b.anio) || 0) - (Number(a.anio) || 0);
+      });
+
+      const list = document.getElementById("bookList");
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty-state">No se han encontrado libros.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(b => `
+        <article class="book-card" onclick="openModal('${b.id}')">
+          <div class="book-head">
+            <div>
+              <h3 class="book-title">${escapeHtml(b.titulo)}</h3>
+              <p class="book-author">${escapeHtml(b.autor || "Sin autor")}</p>
+            </div>
+            <div class="score-pill ${scoreClass(b.puntos)}">${fmtScore(b.puntos)}</div>
+          </div>
+          ${b.comentarios ? `<div class="book-comment">${escapeHtml(b.comentarios)}</div>` : ""}
+          <div class="book-meta">
+            <span class="tag">${escapeHtml(b.anio)}</span>
+            ${b.leido === false ? `<span class="tag pending">Pendiente</span>` : ""}
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function openModal(id = null) {
+      const form = document.getElementById("bookForm");
+      form.reset();
+      document.getElementById("bookId").value = "";
+      const btnDel = document.getElementById("btnDelete");
+
+      if (id) {
+        const b = books.find(x => x.id === id);
+        if (!b) return;
+        document.getElementById("modalTitle").textContent = "Editar libro";
+        document.getElementById("bookId").value = b.id;
+        document.getElementById("fTitulo").value = b.titulo || "";
+        document.getElementById("fAutor").value = b.autor || "";
+        document.getElementById("fAnio").value = b.anio || new Date().getFullYear();
+        document.getElementById("fPuntos").value = b.puntos ?? "";
+        document.getElementById("fLeido").value = b.leido === false ? "false" : "true";
+        document.getElementById("fComentarios").value = b.comentarios || "";
+        btnDel.style.display = "inline-block";
+      } else {
+        document.getElementById("modalTitle").textContent = "Nuevo libro";
+        document.getElementById("fAnio").value = selectedYear === "ALL" ? new Date().getFullYear() : Number(selectedYear);
+        document.getElementById("fLeido").value = "true";
+        btnDel.style.display = "none";
+      }
+      document.getElementById("bookModal").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("bookModal").classList.remove("open");
+    }
+
+    async function saveBook(e) {
+      e.preventDefault();
+      const id = document.getElementById("bookId").value || "bk_" + Date.now();
+      const pVal = document.getElementById("fPuntos").value;
+      const rec = {
+        id,
+        titulo: document.getElementById("fTitulo").value.trim(),
+        autor: document.getElementById("fAutor").value.trim(),
+        leido: document.getElementById("fLeido").value === "true",
+        anio: Number(document.getElementById("fAnio").value),
+        puntos: pVal === "" ? null : Number(pVal),
+        comentarios: document.getElementById("fComentarios").value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+      const idx = books.findIndex(x => x.id === id);
+      if (idx >= 0) books[idx] = rec;
+      else books.unshift(rec);
+
+      saveLocal();
+      renderYearPills();
+      renderBooks();
+      closeModal();
+      showToast("Libro guardado");
+      await pushAllToCloud(true);
+    }
+
+    async function deleteCurrentBook() {
+      const id = document.getElementById("bookId").value;
+      if (!id || !confirm("¿Eliminar este libro?")) return;
+      books = books.filter(x => x.id !== id);
+      saveLocal();
+      renderYearPills();
+      renderBooks();
+      closeModal();
+      showToast("Libro eliminado");
+      await pushAllToCloud(true);
+    }
+
+    /* Estadísticas */
+    function renderStats() {
+      const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const tickColor = isDark ? "#8e8e93" : "#6e6e73";
+      const gridColor = isDark ? "rgba(84,84,88,0.3)" : "rgba(60,60,67,0.08)";
+
+      const byYearCount = {};
+      const byYearScores = {};
+      const dist = { "≥ 9": 0, "7,5 – 8,5": 0, "6 – 7": 0, "< 6": 0 };
+      const authors = {};
+
+      books.forEach(b => {
+        const y = String(b.anio);
+        byYearCount[y] = (byYearCount[y] || 0) + 1;
+        const p = Number(b.puntos);
+        if (!isNaN(p) && p > 0) {
+          if (!byYearScores[y]) byYearScores[y] = [];
+          byYearScores[y].push(p);
+          if (p >= 9) dist["≥ 9"]++;
+          else if (p >= 7.5) dist["7,5 – 8,5"]++;
+          else if (p >= 6) dist["6 – 7"]++;
+          else dist["< 6"]++;
+        }
+        if (b.autor) {
+          const norm = b.autor.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+          if (!authors[norm]) authors[norm] = { name: b.autor.trim(), count: 0 };
+          authors[norm].count++;
+        }
+      });
+
+      const years = Object.keys(byYearCount).sort();
+
+      if (charts.years) charts.years.destroy();
+      charts.years = new Chart(document.getElementById("chartYears"), {
+        type: "bar",
+        data: {
+          labels: years,
+          datasets: [{ data: years.map(y => byYearCount[y]), backgroundColor: isDark ? "#0a84ff" : "#007aff", borderRadius: 8 }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: tickColor }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: tickColor, stepSize: 2 }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      if (charts.avg) charts.avg.destroy();
+      charts.avg = new Chart(document.getElementById("chartAvg"), {
+        type: "line",
+        data: {
+          labels: years,
+          datasets: [{
+            data: years.map(y => {
+              const arr = byYearScores[y] || [];
+              return arr.length ? Number((arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2)) : null;
+            }),
+            borderColor: isDark ? "#ffd60a" : "#ff9f0a",
+            backgroundColor: isDark ? "rgba(255,214,10,0.15)" : "rgba(255,159,10,0.15)",
+            tension: 0.35,
+            fill: true,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: tickColor }, grid: { display: false } },
+            y: { min: 4, max: 10, ticks: { color: tickColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      if (charts.dist) charts.dist.destroy();
+      charts.dist = new Chart(document.getElementById("chartDist"), {
+        type: "bar",
+        data: {
+          labels: Object.keys(dist),
+          datasets: [{
+            data: Object.values(dist),
+            backgroundColor: ["#34c759", "#007aff", "#ff9f0a", "#ff3b30"],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: tickColor }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: tickColor, stepSize: 2 }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      const top = Object.values(authors).sort((a, b) => b.count - a.count).slice(0, 6);
+      document.getElementById("topAuthors").innerHTML = top.map(a =>
+        `<div class="author-row"><span>${escapeHtml(a.name)}</span><span class="author-count">${a.count}</span></div>`
+      ).join("");
+    }
+
+    /* Cloud Sync */
+    function saveSheetUrl() {
+      const val = document.getElementById("sheetUrlInput").value.trim();
+      localStorage.setItem(URL_KEY, val);
+      showToast(val ? "URL guardada" : "URL borrada");
+    }
+
+    async function syncFromCloud() {
+      const url = getSheetUrl();
+      if (!url) { showToast("Configura tu URL en Ajustes"); return; }
+      setSyncState("syncing");
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (Array.isArray(data.books)) {
+          books = data.books;
+          saveLocal();
+          renderYearPills();
+          renderBooks();
+          setSyncState("ok");
+          showToast("Sincronizado");
+        } else {
+          setSyncState("err");
+          showToast("Respuesta no válida");
+        }
+      } catch {
+        setSyncState("err");
+        showToast("Error de conexión");
+      }
+    }
+
+    async function pushAllToCloud(silent = false) {
+      const url = getSheetUrl();
+      if (!url) return;
+      setSyncState("syncing");
+      try {
+        await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "replaceAll", books })
+        });
+        setSyncState("ok");
+        if (!silent) showToast("Subido a Sheets");
+      } catch {
+        setSyncState("err");
+        if (!silent) showToast("Error al subir");
+      }
+    }
+
+    /* CSV Import / Export / Reset */
+    function exportCSV() {
+      const headers = ["Titulo", "Autor", "leido", "año", "Puntos", "Comentarios"];
+      const rows = [headers.join(",")];
+      books.forEach(b => {
+        rows.push([
+          b.titulo, b.autor, b.leido === false ? "No" : "Yes", b.anio, b.puntos ?? "", b.comentarios
+        ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+      });
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `Libros_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    }
+
+    function restoreSeedData() {
+      if (!confirm("¿Restaurar los 42 libros iniciales de tu CSV?")) return;
+      books = [...SEED_BOOKS];
+      saveLocal();
+      renderYearPills();
+      renderBooks();
+      showToast("42 libros restaurados");
+    }
+
+    function importCSV(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const lines = e.target.result.split(/\r?\n/).filter(Boolean);
+        if (lines.length < 2) return;
+        const parseLine = (line) => {
+          const out = []; let cur = "", q = false;
+          for (let i = 0; i < line.length; i++) {
+            const c = line[i];
+            if (c === '"') { if (q && line[i+1] === '"') { cur += '"'; i++; } else q = !q; }
+            else if (c === "," && !q) { out.push(cur); cur = ""; }
+            else cur += c;
+          }
+          out.push(cur);
+          return out;
+        };
+        let added = 0;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseLine(lines[i]);
+          if (!cols[0]?.trim()) continue;
+          let pts = parseFloat((cols[4] || "").replace(",", "."));
+          if (pts === 75) pts = 7.5;
+          books.push({
+            id: "imp_" + Date.now() + "_" + i,
+            titulo: cols[0].trim(),
+            autor: (cols[1] || "").trim(),
+            leido: (cols[2] || "Yes").toLowerCase() !== "no",
+            anio: parseInt(cols[3]) || new Date().getFullYear(),
+            puntos: isNaN(pts) ? null : pts,
+            comentarios: (cols[5] || "").trim(),
+            updatedAt: new Date().toISOString()
+          });
+          added++;
+        }
+        saveLocal();
+        renderYearPills();
+        renderBooks();
+        event.target.value = "";
+        showToast(`Importados ${added} libros`);
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    loadLocal();
+    renderYearPills();
+    renderBooks();
+    if (getSheetUrl()) setSyncState("ok");
+  </script>
+</body>
+</html>
